@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const nf = (v, d = 1) => v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const sinal = (v, d = 1) => (v < 0 ? "−" : "+") + nf(Math.abs(v), d);
 const p = (x) => (x < 0.001 ? "p < 0,001" : `p = ${nf(x, x < 0.01 ? 3 : 2)}`);
-const FONTE = 'font-family="Montserrat, Segoe UI, sans-serif"', COR = { fogo: "#bb1420", calor: "#cf6a00", seca: "#8a5a10", chuva: "#2a78b8", ext: "#3f8f5f", fase1: "#2a78b8", fase2: "#c2410c" };
+const FONTE = 'font-family="Montserrat, Segoe UI, sans-serif"', COR = { fogo: "#bb1420", calor: "#cf6a00", seca: "#8a5a10", chuva: "#2a78b8", ext: "#519799", fase1: "#2a78b8", fase2: "#c2410c" };
 const passo = (d) => { const b = 10 ** Math.floor(Math.log10(d / 4)); return [1, 2, 2.5, 5, 10].map((m) => m * b).find((s) => d / s <= 5); };
 const casas = (s) => (Number.isInteger(s) ? 0 : s < 0.1 ? 2 : 1);
 const fig = (t, s, W, H, g, leg = "", c = "") => `<figure class="${c}"><figcaption>${t}<span>${s}</span>${leg}</figcaption><svg viewBox="0 0 ${W} ${H}" ${FONTE} role="img" aria-label="${t.replace(/<[^>]*>/g, "")}. ${s}">${g}</svg></figure>`;
@@ -19,6 +19,7 @@ function eixo(Y, a, b, L, W, un, graus, topo) { // escala própria de cada gráf
   for (let v = Math.ceil(a / st - 1e-9) * st; v <= b + 1e-9; v += st) { const z = Math.abs(v) < 1e-9; g += `<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e3e7e4"/><text x="${L - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="11.5" fill="#59645e">${z ? 0 : a < 0 ? sinal(v, casas(st)) : nf(v, casas(st))}</text>`; }
   return g;
 }
+const TEXTO = { [COR.calor]: "#a65200", [COR.ext]: "#33696b" }; // tom mais escuro, só para o texto
 const L_EIXO = 40;
 function quadroMisto({ cor, t, s, per, ano, f, fa, un, coluna, marco, dec, anos, pe }) { // linha fina: cada ano; traço grosso: mediana do período, com o valor
   const W = 320, H = 210, L = L_EIXO, R = 6, T = 30, B = 22, ok = [...ano, ...per].filter((v) => v !== null), a = Math.min(0, ...ok), b = Math.max(0, ...ok), n = anos.length, X = (y) => L + ((W - L - R) * (y - anos[0])) / (n - 1), Y = (v) => T + ((H - T - B) * (b - v)) / (b - a), lw = (W - L - R) / (n - 1);
@@ -31,8 +32,8 @@ function quadroMisto({ cor, t, s, per, ano, f, fa, un, coluna, marco, dec, anos,
   anos.forEach((y, i) => { if (y % 10 === 5) g += `<text x="${X(y)}" y="${H - 5}" text-anchor="${y === 2025 ? "end" : "middle"}" font-size="11.5" fill="#59645e">${y}</text>`; g += `<rect class="alvo" x="${X(y) - lw / 2}" y="${T}" width="${lw}" height="${H - T - B}" fill="transparent" data-dica="${y}: ${ano[i] === null ? "sem dado" : fa(ano[i], i)}"/>`; });
   return fig(t, s, W, H, g, pe);
 }
-function quadro(modo, { cor, t, s, nota = "", extra, per, ano, f, fa = f, un, coluna, graus, p: pv, pt, marco, dec: proprio, anos }, dec_) { // um indicador, por período, por ano ou os dois; tom escuro: 2015–2025; asterisco e negrito: p < 0,05
-  const pe = `<span class="p">${pt ? pt : pv < 0.05 ? `<b style="color:${cor === COR.calor ? "#a65200" : cor}">${p(pv)}*</b>` : p(pv)}${extra ? `<strong style="color:${cor}">${extra[modo] || extra.per}</strong>` : ""}</span>`;
+function quadro(modo, { cor, t, s: s_, nota = "", extra, per, ano, f, fa = f, un, coluna, graus, p: pv, pt, marco, dec: proprio, anos }, dec_) { // um indicador, por período, por ano ou os dois; tom escuro: 2015–2025; asterisco e negrito: p < 0,05
+  const s = s_.per ? s_[modo] || s_.per : s_, pe = `<span class="p">${pt ? pt : pv < 0.05 ? `<b style="color:${TEXTO[cor] || cor}">${p(pv)}*</b>` : p(pv)}</span>${extra ? `<span class="perda" style="color:${TEXTO[cor] || cor}"><strong>${(extra[modo] || extra.ano)[0]}</strong> ${(extra[modo] || extra.ano)[1]}</span>` : ""}`;
   const dec = proprio || dec_; if (modo === "mix") return quadroMisto({ cor, t: t + nota, s, per, ano, f, fa, un, coluna, marco, dec, anos, pe });
   const an = modo === "ano", y = an ? ano : per, r = an ? anos : dec, pts = !an && !coluna ? ano : [], n = y.length, L = L_EIXO, W = 320, H = 190, duas = !an && per.some((v, k) => v !== null && f(v, k).includes("|")), T = an ? 22 : duas ? 42 : 30, B = 20, ok = [...y, ...pts].filter((v) => v !== null), a = Math.min(0, ...ok), b = Math.max(0, ...ok);
   const Y = (v) => T + ((H - T - B) * (b - v)) / (b - a), w = (W - L) / n, X = (k) => L + w * k, folga = an ? w * 0.12 : 6;
@@ -113,11 +114,11 @@ function montar(D, M, U) { // U: Araguaia e demais. Ordem: dias sem chuva e fogo
   const D98 = D.decadas.map((d, k) => (k === 1 ? [1998, 2004] : d));
   const vazio = Array(13).fill(null), t98 = (y) => [...vazio, ...y], N = D.anual;
   const Is = [ // t: o que é; s: o que a escala mede; un: unidade no eixo; f: rótulo do período; fa: valor do ano
-    { cor: COR.ext, t: "Extensão das áreas úmidas", s: "milhões de hectares (Mha)", un: "Mha", extra: { per: `${sinal(100 * (H.ext[3] / H.ext[0] - 1), 0)}% de 1985–94 a 2015–25`, ano: `${sinal(100 * (D.ext.at(-1) / D.ext[0] - 1), 0)}% de 1985 a 2025` }, per: H.ext, ano: D.ext, f: (x) => nf(x), fa: (x) => `${nf(x, 2)} Mha`, p: U.painel_p.ext },
-    { cor: COR.fogo, t: "Área úmida queimada", s: "Mha por ano; entre parênteses, % das áreas úmidas", un: "Mha", per: H.mha, ano: N.mha, f: (x, k) => `${nf(x)}|(${f0(H.prop[k])}%)`, fa: (x, i) => `${nf(x, 2)} Mha (${f0(D.umi[i])}% das áreas úmidas)`, pt: [["Mha", U.painel_p.mha], ["%", U.painel_p.prop]].map(([n, v]) => (v < 0.05 ? `<b style="color:${COR.fogo}">${n}: ${p(v)}*</b>` : `<span>${n}: ${p(v)}</span>`)).join("") },
+    { cor: COR.ext, t: "Extensão das áreas úmidas", s: "milhões de hectares (Mha)", un: "Mha", extra: { per: [`${sinal(H.ext[3] - H.ext[0], 2)} Mha`, `perda líquida, mediana de 1985–94 a 2015–25 (${sinal(100 * (H.ext[3] / H.ext[0] - 1), 0)}%)`], ano: [`${sinal(D.ext.at(-1) - D.ext[0], 2)} Mha`, `perda líquida, do ano de 1985 ao de 2025 (${sinal(100 * (D.ext.at(-1) / D.ext[0] - 1), 0)}%)`] }, per: H.ext, ano: D.ext, f: (x) => nf(x), fa: (x) => `${nf(x, 2)} Mha`, p: U.painel_p.ext },
     { cor: COR.fogo, t: "Fogo do Cerrado que ocorre em áreas úmidas", s: "% de toda a área queimada no bioma", un: "%", per: H.part, ano: N.part, f: (x) => f0(x) + "%", fa: (x) => nf(x) + "%", p: U.painel_p.part },
+    { cor: COR.fogo, t: "Área úmida queimada", s: { per: "Mha por ano; entre parênteses, % das áreas úmidas", ano: "milhões de hectares (Mha) por ano" }, un: "Mha", per: H.mha, ano: N.mha, f: (x, k) => `${nf(x)}|(${f0(H.prop[k])}%)`, fa: (x, i) => `${nf(x, 2)} Mha (${f0(D.umi[i])}% das áreas úmidas)`, pt: [["Mha", U.painel_p.mha], ["%", U.painel_p.prop]].map(([n, v]) => (v < 0.05 ? `<b style="color:${COR.fogo}">${n}: ${p(v)}*</b>` : `<span>${n}: ${p(v)}</span>`)).join("") },
     { cor: COR.seca, t: "Dias sem chuva", nota: GOTA, s: "dias por ano, desde 1998", un: "dias", per: H.dias98, ano: t98(D.dias.y), f: f0, fa: (x) => `${f0(x)} dias`, dec: D98, marco: 2014, pt: `antes e depois de 2014: ${p(U.fases[0].p_dias)} e ${nf(U.fases[1].p_dias, 2)}` },
-    { cor: COR.seca, t: "Anos secos", nota: GOTA, s: "% dos anos do período", un: "%", coluna: 1, graus: [[100, "seco"]], per: [null, ...U.seco.periodos.map((x) => (100 * x[0]) / x[1])], ano: t98(U.seco.y.map((x) => (x ? 100 : 0))), f: (x, k) => U.seco.periodos[k - 1].join(" de "), fa: (x) => (x ? "ano seco" : "não foi ano seco"), dec: D98, marco: 2014, pt: "sem teste de tendência" },
+    { cor: COR.seca, t: "Anos secos", nota: GOTA, s: { per: "% dos anos do período", ano: "terço com mais dias sem chuva em cada fase", mix: "coluna: ano seco; traço: % dos anos do período" }, un: "%", coluna: 1, graus: [[100, "seco"]], per: [null, ...U.seco.periodos.map((x) => (100 * x[0]) / x[1])], ano: t98(U.seco.y.map((x) => (x ? 100 : 0))), f: (x, k) => U.seco.periodos[k - 1].join(" de "), fa: (x) => (x ? "ano seco" : "não foi ano seco"), dec: D98, marco: 2014, pt: "sem teste de tendência" },
     { cor: COR.chuva, t: "Chuva no ano", nota: GOTA, s: "mm acima ou abaixo da média", un: "mm", per: H.chuva.map((x) => x - Q.chuva.ref), ano: Q.chuva.y, f: (x) => sinal(x, 0), fa: (x) => `${sinal(x, 0)} mm`, p: U.painel_p.chuva },
     { cor: COR.calor, t: "Dias de onda de calor", s: "dias por ano", un: "dias", per: H.calor, ano: N.calor, f: f0, fa: (x) => `${f0(x)} dias`, p: U.painel_p.calor },
     { cor: COR.calor, t: "Temperatura média do ano", s: "°C acima ou abaixo da média", un: "°C", per: H.temp.map((x) => x - Q.temp.ref), ano: Q.temp.y, f: (x) => sinal(x), fa: (x) => `${sinal(x)} °C`, p: U.painel_p.temp }];

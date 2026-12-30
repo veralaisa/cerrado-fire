@@ -69,6 +69,6 @@ def local():
     lon = (ox + (j + .5) * px) / R * 180; lat = np.degrees(2 * np.arctan(np.exp((oy - (i + .5) * px) / 6378137)) - np.pi / 2); w, k = 800, np.cos(np.radians(15)); e = w / ((x1 - x0) * k); h = round((y1 - y0) * e)
     dentro = shapely.contains_xy(shapely.buffer(cer, .02), lon, lat); a, b = ((lon - x0) * k * e).astype(int), ((y1 - lat) * e).astype(int); ok = dentro & (a >= 0) & (a < w) & (b >= 0) & (b < h); n = np.zeros((h, w)); np.add.at(n, (b[ok], a[ok]), 1)
     la = y1 - (np.arange(h) + .5) / e; f = n * (px * np.cos(np.radians(la))[:, None]) ** 2 / ((111320 * np.cos(np.radians(la))[:, None] / (k * e)) * (110600 / e))
-    al = np.where(n > 0, np.clip(.4 + .6 * np.sqrt(np.clip(f, 0, 1)), 0, 1), 0); im = np.zeros((h, w, 4), np.uint8); im[..., :3] = (31, 111, 67); im[..., 3] = al * 255
+    al = np.where(n > 0, np.clip(.55 + .45 * np.sqrt(np.clip(f, 0, 1)), 0, 1), 0); im = np.zeros((h, w, 4), np.uint8); im[..., :3] = (81, 151, 153); im[..., 3] = al * 255
     Image.fromarray(im).quantize(32).save(A.parent / "site/umidas-local.png", optimize=True); print(w, h, "Mha", (f * (111320 * np.cos(np.radians(la))[:, None] / (k * e)) * (110600 / e)).sum() / 1e10)
 if __name__ == "__main__": {"baixar": baixar, "montar": montar, "local": local}[sys.argv[1]]()
