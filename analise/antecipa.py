@@ -20,7 +20,7 @@ def testa(y):
     return o
 r["areas_umidas"] = testa(np.log(u98)); r["mes_a_mes"] = {str(i + 1): float(stats.spearmanr(det(M[i]), y98d)[0]) for i in range(10)}
 r["confere_ano"] = float(np.corrcoef(M.sum(0), ano)[0, 1])
-r["janela_fogo"] = {n: float(stats.spearmanr(det(M[a - 1:b].sum(0)), y98d)[0]) for n, a, b in (("ago_out", 8, 10), ("jan_mar", 1, 3))}
+r["janela_fogo"] = {n: float(stats.spearmanr(det(M[a - 1:b].sum(0)), y98d)[0]) for n, a, b in (("mai_set", 5, 9), ("ago_out", 8, 10), ("jan_mar", 1, 3))}
 r["ti_ago_out"] = testa(np.log(np.array([m[7] + m[8] + m[9] for m in ti["mensal"]], float)[-28:]))
-json.dump({"anual": {k: out["tri"]["ind"]["dias"][k] for k in ("rho", "ic", "p")}, **{k: r[k] for k in ("n_pontos", "areas_umidas", "ti_ago_out")}, "set": r["mes_a_mes"]["9"]}, open(A.parent / "site/data/antecipa.json", "w"), separators=(",", ":"))
+json.dump({"anual": {k: out["tri"]["ind"]["dias"][k] for k in ("rho", "ic", "p")}, **{k: r[k] for k in ("n_pontos", "areas_umidas", "ti_ago_out")}, "set": r["mes_a_mes"]["9"], "mai_set": r["janela_fogo"]["mai_set"]}, open(A.parent / "site/data/antecipa.json", "w"), separators=(",", ":"))
 json.dump(r, open(A / "antecipa.json", "w"), ensure_ascii=False, indent=1); print(json.dumps(r, indent=1))

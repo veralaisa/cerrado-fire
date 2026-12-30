@@ -52,3 +52,5 @@ h3{font-size:1rem;margin:18px 0 8px}.mini{display:grid;grid-template-columns:rep
 .mapas{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 24px}.faixa{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.85rem;color:var(--muted);margin:0 0 14px}.leg i.ti{background:none;border:2px solid var(--ink)}.mapas figcaption{padding:0}@media(max-width:560px){.mapas{grid-template-columns:1fr;gap:24px}}
 .gota{display:inline-block;width:.72em;height:auto;margin:0 0 -.1em .35em}.nota .gota{margin-left:0}
 .mini.quatro{grid-template-columns:repeat(4,1fr)}@media(max-width:900px){.mini.quatro{grid-template-columns:1fr 1fr}}.floresta{max-width:760px}details{margin-top:14px;font-size:.92rem}summary{cursor:pointer;font-weight:600}details .sub{margin:10px 0}
+.pares{display:grid;grid-template-columns:1fr 1fr;gap:22px 36px;margin-top:6px}.pares.dois{margin-top:34px;row-gap:0}.pares figure{display:flex;flex-direction:column}.pares figure svg{margin-top:auto}.pares.dois>div{display:grid;grid-template-rows:subgrid;grid-row:span 3}@media(max-width:720px){.pares{grid-template-columns:1fr}.pares.dois>div{display:block}}
+@media(max-width:760px){.pares.dois>*+*{margin-top:34px}}
