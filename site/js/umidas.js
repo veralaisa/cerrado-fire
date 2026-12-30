@@ -60,7 +60,7 @@ function montar(D) { // ordem: painel por período ou ano, indicador do clima, d
     `Nos <b>anos secos</b>, com mais dias sem chuva, queimaram <b>${nf(S.fogo[1], 0)}%</b> das áreas úmidas, contra ${nf(S.fogo[0], 0)}% nos demais.`];
   const C = [
     `<b>${S.periodos[3][0]} dos ${S.anos.length} anos secos</b> desde 1998 ocorreram de 2015 em diante, mas os satélites da chuva mudaram em 2014.`,
-    `Com manejo do fogo na TI Parque do Araguaia, o fogo de maio a julho subiu de ${nf(TA.cedo[0], 0)} para ${nf(TA.cedo[1], 0)} mil ha por ano, e o de agosto a outubro não caiu. É uma só área.`];
+    `Com manejo do fogo na TI Parque do Araguaia, o fogo de maio a julho subiu de ${nf(TA.cedo[0], 0)} para ${nf(TA.cedo[1], 0)} mil ha por ano.`];
   $("lide").innerHTML = `<ul>${R.map((x) => `<li>${x}</li>`).join("")}</ul><p>Com ressalva:</p><ul>${C.map((x) => `<li>${x}</li>`).join("")}</ul>`;
   $("conteudo").innerHTML =
       `<section id="painel"><h2>O que mudou nas áreas úmidas desde 1985</h2><div class="barra"><div class="modos" role="group" aria-label="Ver os gráficos"><button type="button" data-modo="per" aria-pressed="true">Por período</button><button type="button" data-modo="ano" aria-pressed="false">Por ano</button></div>
