@@ -5,6 +5,7 @@ Página estática sobre fogo, seca e calor nas áreas úmidas do Cerrado (campo 
 - `site/`: página publicada pelo GitHub Pages a cada push na `main`. `js/umidas.js` monta os gráficos com `data/umidas.json`; `js/api.js` confere os valores de fogo com a API da Plataforma MapBiomas
 - `analise/analisar.py`: refaz as estatísticas (`python analise/analisar.py`, com numpy e scipy); usa `unidades.py`
 - `analise/atmosfera_umidas.py`: chuva, temperatura e dias sem chuva do MapBiomas Atmosfera em pontos dentro das áreas úmidas
+- `analise/participacao.json`: participação das áreas úmidas no fogo do Cerrado, calculada e fora da página
 - `analise/dados/`: respostas da API em 29 e 30/12/2026
 
 Para testar no computador: `python -m http.server -d site 8000`. A página pede aos buscadores que não a indexem (`noindex` em `site/index.html`).

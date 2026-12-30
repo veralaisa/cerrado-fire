@@ -104,6 +104,9 @@ out["unidades"] = analisar_unidades(ler("umidas_unidades.json"), ler("fogo_mensa
 U = ler("umidas_unidades.json")["unidades"]; ta = np.array(U[next(x["id"] for x in ler("fogo_mensal_unidades.json")["unidades"] if x["nome"] == "Parque do Araguaia")]["f"], float)
 out["unidades"]["ara"]["fatia"] = [float(100 * ta[w].sum() / fu[w].sum()) for w in (P0, P2)]
 Zp = W.get("plataforma"); out["confere"] = Zp and {k: float(np.corrcoef(Zp[k], W["umidas"][k]["media"])[0, 1]) for k in ("chuva", "temp", "dias")}
+# participação no fogo do Cerrado: calculada e guardada aqui, fora da página
+out["periodos"].update(p_mha=out["part"]["p_mha"], p_ext=out["evol"]["p_ext"])
+json.dump({k: out.pop(k) for k in ("part", "evol")} | {"periodos": out["periodos"].pop("part")}, open(A / "participacao.json", "w"), ensure_ascii=False, indent=1, allow_nan=False)
 json.dump(out, open(A.parent / "site/data/umidas.json", "w"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 if __name__ == "__main__":
     def mostra(o, k=""):
