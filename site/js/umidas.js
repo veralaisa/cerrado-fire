@@ -7,7 +7,7 @@ const p = (x) => (x < 0.001 ? "p < 0,001" : `p = ${nf(x, x < 0.01 ? 3 : 2)}`
 const FONTE = 'font-family="Montserrat, Segoe UI, sans-serif"', COR = { fogo: "#bb1420", fogo2: "#e88b86", calor: "#e8952e", agua: "#2a78b8", ext: "#3f8f5f" };
 const passo = (d) => { const b = 10 ** Math.floor(Math.log10(d / 4)); return [1, 2, 2.5, 5, 10].map((m) => m * b).find((s) => d / s <= 5); };
 const casas = (s) => (Number.isInteger(s) ? 0 : s < 0.1 ? 2 : 1);
-const fig = (t, s, W, H, g, leg = "", c = "") => `<figure class="${c}"><figcaption>${t}<span>${s}</span>${leg}</figcaption><svg viewBox="0 0 ${W} ${H}" ${FONTE} role="img" aria-label="${t}. ${s}">${g}</svg></figure>`;
+const fig = (t, s, W, H, g, leg = "", c = "") => `<figure class="${c}"><figcaption>${t}<span>${s}</span>${leg}</figcaption><svg viewBox="0 0 ${W} ${H}" ${FONTE} role="img" aria-label="${t.replace(/<[^>]*>/g, "")}. ${s}">${g}</svg></figure>`;
 const legenda = (ss) => (ss.length > 1 ? `<span class="leg">${ss.map((s) => `<i style="background:${s.cor}"></i>${s.nome}`).join(" &nbsp; ")}</span>` : "");
 
 function linhas({ t, s, anos, series, un = "%", zero = true, medias = [], W = 340, H = 210 }) {
@@ -21,6 +21,7 @@ function linhas({ t, s, anos, series, un = "%", zero = true, medias = [], W = 34
   anos.forEach((a, i) => { g += `<rect class="alvo" x="${X(a) - lw / 2}" y="${T}" width="${lw}" height="${H - T - B}" fill="transparent" data-dica="${a}: ${series.map((x) => (series.length > 1 ? x.nome + " " : "") + nf(x.y[i], Math.abs(x.y[i]) > 99 ? 0 : 1) + (un === "%" ? "%" : " " + un)).join(" · ")}"/>`; });
   return fig(t, s, W, H, g, legenda(series), W > 400 ? "largo" : "");
 }
+const GOTA = `<svg class="gota" viewBox="0 0 12 16" role="img" aria-label="atenção à fonte da chuva"><title>Atenção à fonte da chuva: veja a nota</title><path fill="${COR.agua}" d="M6 0C7 3.5 12 7 12 10.5a6 5.5 0 0 1-12 0C0 7 5 3.5 6 0z"/></svg>`;
 function quadro(modo, { cor, t, s, nota = "", extra, per, ano, f, un, p: pv, anos }, dec) { // um indicador, por período ou por ano; tom escuro: 2015–2025; asterisco e negrito: p < 0,05
   const an = modo === "ano", y = an ? ano : per, r = an ? anos : dec, n = y.length, L = an ? 36 : 0, W = 250, H = 150, T = an ? 10 : 18, B = 20, ok = y.filter((v) => v !== null), a = Math.min(0, ...ok), b = Math.max(0, ...ok);
   const Y = (v) => T + ((H - T - B - (a < 0 && !an ? 14 : 0)) * (b - v)) / (b - a), w = (W - L) / n, X = (k) => L + w * k, folga = an ? w * 0.12 : 6;
@@ -44,12 +45,22 @@ function classes({ t, s, itens, cores }) { // barra: mediana da classe; ponto: c
     c.v.forEach((v, k) => { g += `<circle class="ponto" cx="${x + w * (0.2 + (0.6 * k) / Math.max(1, n - 1))}" cy="${Y(v)}" r="${estreito ? 3 : 4.5}" fill="#26302b" fill-opacity=".7" stroke="#fff" data-dica="${c.anos[k]}: ${nf(v)}%"/>`; }); });
   return fig(t, s, W, H, g, "", "largo") + `<dl class="anos">${itens.map((c) => `<div><dt>${c.nome}: mediana ${nf(c.med, 0)}%, ${c.v.length} anos</dt><dd>${c.anos.join(", ")}</dd></div>`).join("")}</dl>`;
 }
+function mapa(M, k, t) { // bacias coloridas pela mediana anual da parte queimada; k: 0 = 1985–1994, 1 = 2015–2025
+  const cor = (v) => TONS[LIM.filter((l) => v >= l).length];
+  return fig(t, "", M.W, M.H, M.bacias.map((b) => `<path class="ponto" d="${b.d}" fill="${b.v ? cor(b.v[k]) : "#eef0ee"}" stroke="#fff" stroke-width=".8" data-dica="${b.nome}: ${b.v ? `${nf(b.v[0], 0)}% ao ano em 1985–1994, ${nf(b.v[1], 0)}% em 2015–2025; ${nf(b.ha, 0)} mil ha de áreas úmidas` : `só ${nf(b.ha, 0)} mil ha de áreas úmidas`}"/>`).join("") + `<path d="${M.cerrado}" fill="none" stroke="#87918b" pointer-events="none"/><path d="${M.ti}" fill="none" stroke="#26302b" stroke-width="2" pointer-events="none"/>`);
+}
+const LIM = [5, 10, 20, 30], TONS = ["#fbe3df", "#f3b0a8", "#e37a73", "#cb3a3a", "#8f0d17"];
+const secaoMapa = (M) => { const V = M.bacias.filter((b) => b.v), sobe = V.filter((b) => b.v[1] > b.v[0]).length, top = [...V].sort((x, y) => y.f[1] - x.f[1]), tot = M.bacias.reduce((s, b) => s + b.m, 0);
+  return `<section id="mapa"><h2>Onde as áreas úmidas mais queimam</h2><p class="sub">Parte das áreas úmidas de cada bacia que queima por ano (mediana). A proporção subiu em ${sobe} das ${V.length} bacias do mapa. A bacia ${top[0].nome} concentra ${nf((100 * top[0].m) / tot, 0)}% da área úmida queimada em 2015–2025, seguida por ${top[1].nome} (${nf((100 * top[1].m) / tot, 0)}%).</p>
+    <p class="leg faixa">${TONS.map((c, i) => `<span><i style="background:${c}"></i>${i === 0 ? `até ${LIM[0]}%` : i === LIM.length ? `${LIM[i - 1]}% ou mais` : `${LIM[i - 1]}–${LIM[i]}%`}</span>`).join("")}<span><i style="background:#eef0ee"></i>menos de ${nf(M.corte, 0)} mil ha de áreas úmidas</span><span><i class="ti"></i>TI Parque do Araguaia</span></p>
+    <div class="mapas">${mapa(M, 0, "1985–1994")}${mapa(M, 1, "2015–2025")}</div>
+    <p class="nota">Bacias de nível 3 da Divisão Hidrográfica Nacional (ANA), só a parte dentro do Cerrado. As bacias coloridas reúnem ${nf(100 * M.cobre, 0)}% das áreas úmidas do bioma. A cor vale para as áreas úmidas da bacia, não para a bacia inteira. Comparação descritiva, sem teste por bacia.</p></section>`; };
 const bloco = (h, estado, sub, corpo, cls = "tres") => `<section><h2>${h}</h2>${estado}<p class="sub">${sub}</p><div class="${cls}">${corpo}</div></section>`;
 const lista = (h, itens) => `<section class="metodo"><h2>${h}</h2><ul>${itens.map((i) => `<li>${i}</li>`).join("")}</ul></section>`;
 const selo = (tipo, txt) => `<p class="selo ${tipo}">${txt}</p>`;
 const estreito = innerWidth < 700;
 
-function montar(D) { // ordem: painel por período ou ano, indicador do clima, dias sem chuva e anos secos, manejo
+function montar(D, M) { // ordem: painel por período ou ano, mapa, indicador do clima, dias sem chuva e anos secos, manejo
   const a = D.anos, F = D.chuva, Q = D.anom, S = D.secos, A = D.unidades.ara, TA = A.mha, TV = A.viz, G = D.tri, H = D.periodos;
   const per = (m) => [{ de: 2004, ate: 2013, v: m.antes, cor: "#26302b" }, { de: 2015, ate: 2025, v: m.depois, cor: "#26302b" }];
   const nm = { chuva: "Chuva", dias: "Dias sem chuva", temp: "Temperatura média", tmax: "Temperatura máxima", calor: "Dias de onda de calor" };
@@ -67,7 +78,8 @@ function montar(D) { // ordem: painel por período ou ano, indicador do clima, d
       <p class="leg">${[["Extensão", COR.ext], ["Fogo", COR.fogo], ["Água", COR.agua], ["Calor", COR.calor]].map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}<span>Tom escuro: 2015–2025</span><span><b>*</b> tendência significativa (p &lt; 0,05)</span></p></div>
       <div class="mini" id="quadros"></div>
       <p class="nota">Por período: medianas anuais; em anos secos, contagem. O teste (p) usa sempre a série ano a ano. Dias sem chuva só existem desde 1998, então 1995–04 cobre 1998–2004. Ano seco: um dos ${S.anos.length} anos com mais dias sem chuva (${nf(S.limite, 0)} ou mais). Média de referência: 1991–2020 (${nf(Q.temp.ref)} °C e ${nf(Q.chuva.ref, 0)} mm).</p>
-      <p class="nota">A parte do fogo que ocorre em áreas úmidas subiu em toda a série, mas não de forma conclusiva só de 1998 em diante (${p(H.part98)}).<br>† Atenção à fonte da chuva. Ela muda em 1998 e, só de 1998 em diante, a queda da chuva não é conclusiva (${p(F.mk98.p)}). Em 2014 mudam os satélites da chuva (TRMM para GPM), e a <a href="https://gpm.nasa.gov/sites/default/files/2024-12/IMERG_V07_ReleaseNotes_241126.pdf">NASA avisa</a> que a frequência de chuva detectada difere entre as duas fases. Dentro de cada uma, o aumento dos dias sem chuva não é conclusivo (${p(S.quebra[0].p)} e ${p(S.quebra[1].p)}), mas a relação com o fogo aparece nas duas (ρ = ${nf(S.rho_quebra[0][0], 2)} e ${nf(S.rho_quebra[1][0], 2)}).</p></section>`
+      <p class="nota">A parte do fogo que ocorre em áreas úmidas subiu em toda a série, mas não de forma conclusiva só de 1998 em diante (${p(H.part98)}).<br>${GOTA} Atenção à fonte da chuva. Ela muda em 1998 e, só de 1998 em diante, a queda da chuva não é conclusiva (${p(F.mk98.p)}). Em 2014 mudam os satélites da chuva (TRMM para GPM), e a <a href="https://gpm.nasa.gov/sites/default/files/2024-12/IMERG_V07_ReleaseNotes_241126.pdf">NASA avisa</a> que a frequência de chuva detectada difere entre as duas fases. Dentro de cada uma, o aumento dos dias sem chuva não é conclusivo (${p(S.quebra[0].p)} e ${p(S.quebra[1].p)}), mas a relação com o fogo aparece nas duas (ρ = ${nf(S.rho_quebra[0][0], 2)} e ${nf(S.rho_quebra[1][0], 2)}).</p></section>`
+    + (M ? secaoMapa(M) : "")
     + `<section><h2>Qual indicador do clima acompanha melhor o fogo nas áreas úmidas</h2><p class="selo sim">${nm[G.melhor]}: relação mais forte entre os cinco</p><p class="sub">Cinco indicadores do MapBiomas Atmosfera, todos nas áreas úmidas e nos mesmos anos (1998–2025), comparados com a proporção queimada sem as tendências. p corrigido por Holm. Previsão: parte da variação explicada em anos deixados de fora do ajuste. É uma triagem exploratória, feita com os mesmos anos das análises abaixo.</p><div class="rolagem"><table><thead><tr><th>Indicador</th><th>ρ<small>IC de 95%</small></th><th>p</th><th>Previsão</th><th>Junto com ${nm[G.melhor].toLowerCase()}</th></tr></thead><tbody>${Object.keys(G.ind).sort((x, y) => Math.abs(G.ind[y].rho) - Math.abs(G.ind[x].rho)).map((k) => { const o = G.ind[k]; return `<tr><td>${nm[k]}</td><td>${sinal(o.rho, 2)}<small>${sinal(o.ic[0], 2)} a ${sinal(o.ic[1], 2)}</small></td><td>${p(o.p)}</td><td>${o.r2_fora > 0 ? nf(100 * o.r2_fora, 0) + "%" : "nenhuma"}</td><td>${o.com_melhor ? (o.com_melhor[0] < 0.05 ? "mantém efeito" : "perde o efeito") + `<small>${p(o.com_melhor[0])}</small>` : "–"}</td></tr>`; }).join("")}</tbody></table></div></section>`
     + bloco("Mais dias sem chuva, mais fogo", selo("sim", `Significativo (ρ sem tendência = ${sinal(G.ind.dias.rho, 2)}, ${p(G.ind.dias.p)} após Holm)`), `Descontadas as tendências, dez dias sem chuva a mais no ano correspondem a ${nf(S.por10, 0)}% mais fogo por hectare de área úmida (IC de 95%: ${nf(S.ic[0], 0)} a ${nf(S.ic[1], 0)}%). <b>Ano seco</b> é o que está no terço dos anos com mais dias sem chuva de 1998 a 2025: ${nf(S.limite, 0)} dias ou mais (${S.anos.join(", ")}). Nos anos secos queimaram ${nf(S.fogo[1], 0)}% das áreas úmidas, contra ${nf(S.fogo[0], 0)}% nos demais (medianas, ${p(S.p_fogo)}). Como o indicador foi escolhido com os mesmos anos, essa diferença não é uma confirmação independente.`,
       classes({ t: "Áreas úmidas queimadas por número de dias sem chuva no ano", s: "% da classe; quatro grupos de sete anos; barra: mediana; ponto: cada ano", cores: ["#f1e3b8", "#f0b75a", "#dd8038", "#9a3b1f"], itens: D.dias.classes.map((c, k, t) => ({ nome: `${k && Math.round(c.de) === Math.round(t[k - 1].ate) ? nf(Math.round(c.de) + 1, 0) : nf(c.de, 0)}–${nf(c.ate, 0)}${estreito ? "" : " dias"}`, med: c.med, anos: c.anos, v: c.anos.map((y) => D.umi[a.indexOf(y)]) })) }), "")
@@ -89,9 +101,9 @@ function montar(D) { // ordem: painel por período ou ano, indicador do clima, d
     { cor: COR.fogo, t: "Fogo do Cerrado que ocorre em áreas úmidas", s: "% de toda a área queimada no bioma", per: H.part, ano: N.part, f: (x) => nf(x) + "%", un: 1, p: H.p_part },
     { cor: COR.fogo, t: "Quanto das áreas úmidas queimou", s: "% das áreas úmidas, por ano", per: H.prop, ano: D.umi, f: (x) => nf(x) + "%", un: 1, p: D.p_holm },
     { cor: COR.fogo, t: "Área úmida queimada", s: "milhões de hectares por ano", per: H.mha, ano: N.mha, f: (x) => nf(x, 2), un: 1, p: H.p_mha },
-    { cor: COR.agua, t: "Dias sem chuva", nota: "†", s: "dias por ano, desde 1998", per: H.dias98, ano: t98(D.dias.y), f: (x) => nf(x, 0), un: 1, p: D.dias.mk.p },
-    { cor: COR.agua, t: "Anos secos", nota: "†", s: `anos com ${nf(S.limite, 0)} dias sem chuva ou mais`, per: S.periodos.map((x) => x && x[0] / x[1]), ano: t98(S.seco.map(Number)), f: (x, k) => (modo === "ano" ? (x ? "ano seco" : "não foi ano seco") : S.periodos[k].join(" de ")), un: 0, p: S.p_freq },
-    { cor: COR.agua, t: "Chuva no ano", nota: "†", s: "mm acima ou abaixo da média", per: H.chuva.map((x) => x - Q.chuva.ref), ano: Q.chuva.y, f: (x) => sinal(x, 0), un: 1, p: F.mk.p },
+    { cor: COR.agua, t: "Dias sem chuva", nota: GOTA, s: "dias por ano, desde 1998", per: H.dias98, ano: t98(D.dias.y), f: (x) => nf(x, 0), un: 1, p: D.dias.mk.p },
+    { cor: COR.agua, t: "Anos secos", nota: GOTA, s: `anos com ${nf(S.limite, 0)} dias sem chuva ou mais`, per: S.periodos.map((x) => x && x[0] / x[1]), ano: t98(S.seco.map(Number)), f: (x, k) => (modo === "ano" ? (x ? "ano seco" : "não foi ano seco") : S.periodos[k].join(" de ")), un: 0, p: S.p_freq },
+    { cor: COR.agua, t: "Chuva no ano", nota: GOTA, s: "mm acima ou abaixo da média", per: H.chuva.map((x) => x - Q.chuva.ref), ano: Q.chuva.y, f: (x) => sinal(x, 0), un: 1, p: F.mk.p },
     { cor: COR.calor, t: "Dias de onda de calor", s: "dias por ano", per: H.calor, ano: N.calor, f: (x) => nf(x, 0), un: 1, p: H.p_calor },
     { cor: COR.calor, t: "Temperatura média do ano", s: "°C acima ou abaixo da média", per: H.temp.map((x) => x - Q.temp.ref), ano: Q.temp.y, f: (x) => sinal(x), un: 1, p: Q.temp.mk.p }];
   let modo = "per";
@@ -107,7 +119,7 @@ async function conferir(D) { // compara a série salva com a resposta atual da P
   } catch (x) { console.warn(x); e.textContent = `Série salva em ${D.gerado}; a API não respondeu agora.`; }
 }
 (async () => {
-  try { const D = await (await fetch("data/umidas.json")).json(); montar(D); conferir(D); }
+  try { const [D, M] = await Promise.all(["umidas", "mapa"].map(async (n) => { const x = await fetch(`data/${n}.json`); return x.ok ? x.json() : null; })); montar(D, M); conferir(D); }
   catch (e) { console.error(e); $("lide").textContent = "Não foi possível carregar os dados desta página. Recarregue para tentar de novo."; }
 })();
 const dica = $("dica");

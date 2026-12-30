@@ -51,7 +51,7 @@ def montar():
     per = lambda v, a, b: float(np.median(v[(Y >= a) & (Y <= b)])); L = []; tot = [[0, 0], [0, 0]]
     for i, b in d.items():
         f, c = np.array(b["f"], float), np.array(b["c"], float); ok = c.mean() >= CORTE; pct = 100 * f / np.where(c > 0, c, np.nan)
-        L.append({"nome": b["nome"], "d": tr(g["bacias"][i]), "ha": round(c.mean() / 1e3, 1), **({"v": [round(per(pct, 1985, 1994), 1), round(per(pct, 2015, 2025), 1)], "f": [round(per(f, 1985, 1994) / 1e3, 1), round(per(f, 2015, 2025) / 1e3, 1)]} if ok else {})})
+        L.append({"nome": b["nome"], "d": tr(g["bacias"][i]), "ha": round(c.mean() / 1e3, 1), "m": round(f[Y >= 2015].mean() / 1e3, 1), **({"v": [round(per(pct, 1985, 1994), 1), round(per(pct, 2015, 2025), 1)], "f": [round(per(f, 1985, 1994) / 1e3, 1), round(per(f, 2015, 2025) / 1e3, 1)]} if ok else {})})
     T = sum(np.array(b["c"], float) for b in d.values()); F = sum(np.array(b["f"], float) for b in d.values()); vis = [b for b in d.values() if np.mean(b["c"]) >= CORTE]
     o = {"W": W, "H": round((y1 - y0) * e, 1), "corte": CORTE / 1e3, "bacias": L, "cerrado": tr(g["cerrado"]), "ti": tr(g["ti"]), "cobre": float(sum(np.mean(b["c"]) for b in vis) / T.mean())}
     json.dump(o, open(A.parent / "site/data/mapa.json", "w"), ensure_ascii=False, separators=(",", ":"))
