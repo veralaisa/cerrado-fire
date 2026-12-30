@@ -1,12 +1,13 @@
 """Áreas úmidas queimadas por bacia. Uso: python analise/mapa.py baixar | montar   (requer numpy, scipy e shapely)
 baixar: API da Plataforma MapBiomas, bacias da DHN250 nível 3 dentro do Cerrado -> dados/bacias.json (ha por ano) e dados/bacias_geo.json (contornos)
-montar: grava site/data/mapa.json"""
+montar: grava site/data/mapa.json
+local PASTA_CACHE: site/umidas-local.png, com a máscara da classe 11 em 2025 feita por atmosfera_umidas.py"""
 import json, pathlib, sys, time, urllib.parse, urllib.request
 import concurrent.futures as cf
 import numpy as np
 import shapely
 from shapely.geometry import shape
-A = pathlib.Path(__file__).parent; D = A / "dados"; B = "https://plataforma.mapbiomas.org/api/v1/brazil"; CER = "1-4-3"; TI = "5417bce7-954c-41d7-806d-ba2f74f846a7"
+A = pathlib.Path(__file__).parent; D = A / "dados"; B = "https://plataforma.mapbiomas.org/api/v1/brazil"; CER = "1-4-3"; TI = "7730f164-a00e-4f36-8404-ba96f22e58bb"
 Y = np.arange(1985, 2026); CORTE = 20000  # ha de área úmida (média 1985–2025) para a bacia entrar no mapa
 CAMADA = {"f": ("fogo-copia-1h7mac_annual-t5v51p", "coverage-g2x3b21b"), "c": ("coverage_coverage-30m-droufo", "coverage-bypu14")}
 
@@ -58,4 +59,16 @@ def montar():
     V = [b for b in L if "v" in b]; print(len(L), len(V), "cobre", o["cobre"], "subiu", sum(b["v"][1] > b["v"][0] for b in V), "total Mha", T[[0, -1]] / 1e6, F[[0, -1]] / 1e6)
     for b in sorted(V, key=lambda b: -b["f"][1])[:12]: print(b["nome"], b["ha"], b["v"], b["f"])
     print(np.percentile([x for b in V for x in b["v"]], [0, 10, 25, 50, 75, 90, 100]))
-if __name__ == "__main__": {"baixar": baixar, "montar": montar}[sys.argv[1]]()
+def local():
+    """Parte de cada célula de cerca de 2,5 km coberta por áreas úmidas, na mesma projeção do mapa."""
+    from PIL import Image
+    m = np.load(pathlib.Path(sys.argv[2]) / "m2025.npy"); g = json.load(open(D / "bacias_geo.json")); cer = shape(g["cerrado"]); x0, y0, x1, y1 = cer.bounds; H, W = m.shape
+    R = 20037508.342789244; lado = 2 * R / 256; bruto = json.load(open(sys.argv[3]))["geometry"]; c = shape(bruto).bounds; t = lambda v: int((v + R) / lado)
+    mx = lambda lo: lo * R / 180; my = lambda la: np.log(np.tan(np.pi / 4 + np.radians(la) / 2)) * 6378137
+    ox, oy = -R + t(mx(c[0])) * lado, R - (255 - t(my(c[3]))) * lado; px = lado / 256; i, j = np.nonzero(m)
+    lon = (ox + (j + .5) * px) / R * 180; lat = np.degrees(2 * np.arctan(np.exp((oy - (i + .5) * px) / 6378137)) - np.pi / 2); w, k = 800, np.cos(np.radians(15)); e = w / ((x1 - x0) * k); h = round((y1 - y0) * e)
+    dentro = shapely.contains_xy(shapely.buffer(cer, .02), lon, lat); a, b = ((lon - x0) * k * e).astype(int), ((y1 - lat) * e).astype(int); ok = dentro & (a >= 0) & (a < w) & (b >= 0) & (b < h); n = np.zeros((h, w)); np.add.at(n, (b[ok], a[ok]), 1)
+    la = y1 - (np.arange(h) + .5) / e; f = n * (px * np.cos(np.radians(la))[:, None]) ** 2 / ((111320 * np.cos(np.radians(la))[:, None] / (k * e)) * (110600 / e))
+    al = np.where(n > 0, np.clip(.4 + .6 * np.sqrt(np.clip(f, 0, 1)), 0, 1), 0); im = np.zeros((h, w, 4), np.uint8); im[..., :3] = (31, 111, 67); im[..., 3] = al * 255
+    Image.fromarray(im).quantize(32).save(A.parent / "site/umidas-local.png", optimize=True); print(w, h, "Mha", (f * (111320 * np.cos(np.radians(la))[:, None] / (k * e)) * (110600 / e)).sum() / 1e10)
+if __name__ == "__main__": {"baixar": baixar, "montar": montar, "local": local}[sys.argv[1]]()
