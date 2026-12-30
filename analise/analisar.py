@@ -1,4 +1,4 @@
-"""Fogo nas áreas úmidas do Cerrado e anos secos. Lê analise/dados e grava site/data/umidas.json.
+"""Fogo nas áreas úmidas do Cerrado e anos secos (mais dias sem chuva). Lê analise/dados e grava site/data/umidas.json.
 Uso: python analise/analisar.py   (requer numpy e scipy)"""
 import json, pathlib
 import numpy as np
@@ -42,16 +42,8 @@ def relacao(y, P, w):
     l = stats.linregress(det(P[w]) / 100, det(np.log(y[w]))); q = stats.t.ppf(.975, w.sum() - 3); f = lambda b: float(100 * (np.exp(-b) - 1))
     aj = np.log(y[w]) - l.slope * (P[w] - P[w].mean()) / 100; r = stats.spearmanr(det(P[w]), det(y[w]))
     return {"por100": f(l.slope), "ic": [f(l.slope + q * l.stderr), f(l.slope - q * l.stderr)], "r2": l.rvalue ** 2, "p": l.pvalue, "rho": float(r[0]), "p_rho": float(r[1]), "p_ajustada": mk(aj)["p"]}
-def anos_secos(P, seed=3):
-    """Ano seco: chuva no terço mais seco da normal 1991–2020 (categoria 'abaixo do normal' usual em climatologia)."""
-    lim = float(np.percentile(P[per(1991, 2020)], 100 / 3)); s = P <= lim; g = np.random.default_rng(seed)
-    d = lambda z: Y[z].mean() - Y[~z].mean(); o = d(s); pm = np.array([d(g.permutation(s)) for _ in range(9999)])
-    p2 = per(2005, 2025); tab = lambda w, c: stats.fisher_exact([[s[w & c].sum(), (~s)[w & c].sum()], [s[w & ~c].sum(), (~s)[w & ~c].sum()]])[1]
-    return {"limite": lim, "seco": s.tolist(), "n": int(s.sum()), "decadas": [[int(s[per(a, b)].sum()), b - a + 1] for a, b in DEC], "p_freq": float((1 + (np.abs(pm) >= abs(o)).sum()) / 1e4),
-            "p_freq98": float(tab(per(1998, 2025), per(2012, 2025))), "n98": [int(s[per(1998, 2011)].sum()), int(s[per(2012, 2025)].sum())],
-            "fogo": [float(np.median(umi[~s])), float(np.median(umi[s]))], "p_fogo": float(stats.mannwhitneyu(umi[s], umi[~s]).pvalue)}
 def fonte(P):
-    return {"chuva": r1(P, 0), "med": med(P), "mk": mk(P), "mk98": mk(P[13:]), "secos": anos_secos(P),
+    return {"chuva": r1(P, 0), "med": med(P), "mk": mk(P), "mk98": mk(P[13:]),
             "rel": {n: relacao(umi, P, per(a, 2025)) for n, a in (("s85", 1985), ("s93", 1993), ("s98", 1998))}}
 m = {k: mk(x) for k, x in pct.items()}; h = holm([m[k]["p"] for k in VEG])
 out = {"anos": Y.tolist(), "gerado": "29/12/2026", "decadas": DEC, "umi": r1(umi), "med": med(umi), "p_holm": h[0], "p93": mk(umi[8:])["p"],
@@ -65,11 +57,6 @@ N = per(1991, 2020); an = lambda x: x - x[N].mean()            # anomalia: desvi
 def anomalia(x, d):
     a = an(x); return {"y": r1(a, d), "ref": float(x[N].mean()), "med": [float(a[P0].mean()), float(a[P2].mean())], "abaixo": [int((a[w] < 0).sum()) for w in (P0, P2)], "mk": mk(x)}
 out["anom"] = {"chuva": anomalia(civil, 1), "temp": anomalia(T, 2), "fogo": anomalia(umi, 2)}
-seco, quente, lf = civil <= out["chuva"]["secos"]["limite"], an(T) > 0, det(np.log(umi))
-# anos secos e quentes ao mesmo tempo (quente: acima da média 1991–2020)
-sq = seco & quente; g = np.random.default_rng(3); d = lambda z: Y[z].mean() - Y[~z].mean(); pm = np.array([d(g.permutation(sq)) for _ in range(9999)])
-out["sq"] = {"anos": Y[sq].tolist(), "decadas": [int(sq[per(a, b)].sum()) for a, b in DEC], "p_freq": float((1 + (np.abs(pm) >= abs(d(sq))).sum()) / 1e4), "fogo": [float(np.median(umi[~sq])), float(np.median(umi[sq]))],
-             "p_fogo": float(stats.mannwhitneyu(umi[sq], umi[~sq]).pvalue), "p_fogo_det": float(stats.mannwhitneyu(lf[sq], lf[~sq]).pvalue), "secos_nao_quentes": Y[seco & ~quente].tolist()}
 # participação de cada vegetação nativa em toda a área queimada do Cerrado
 tot = np.array([sum(C["fogo_nat_antr"][str(y)].values()) for y in Y], float); part = {k: 100 * v("fogo_cobertura", c) / tot for k, c in VEG.items()}
 mp = {k: mk(x) for k, x in part.items()}; hp = dict(zip(VEG, holm([mp[k]["p"] for k in VEG]))); h93 = dict(zip(VEG, holm([mk(part[k][8:])["p"] for k in VEG])))
@@ -92,8 +79,9 @@ w98 = per(1998, 2025); dias = np.array(W["umidas"]["dias"]["media"], float); u98
 rd = stats.spearmanr(det(dias), det(np.log(u98)))
 out["dias"] = {"y": r1(dias, 1), "classes": [{"de": float(dias[k == q].min()), "ate": float(dias[k == q].max()), "anos": y98[k == q].tolist(), "med": float(np.median(u98[k == q]))} for q in range(4)], "mk": mk(dias), "med": [float(np.median(dias[:10])), float(np.median(dias[-10:]))], "rho": float(rd[0]), "p_rho": float(rd[1])}
 pm_ = lambda x: [float(np.median(x[per(a, b)])) for a, b in DEC]
+DEC98 = ((1998, 2004), (2005, 2014), (2015, 2025))
 out["periodos"] = {"part": pm_(part["umi"]), "mha": pm_(v("fogo_cobertura", 11) / 1e3), "prop": pm_(umi), "ext": pm_(ext / 1e6), "chuva": pm_(civil), "temp": pm_(T), "dias": [None, None] + [float(np.median(dias[(y98 >= a) & (y98 <= b)])) for a, b in DEC[2:]],
-                   "secos": [int(seco[per(a, b)].sum()) for a, b in DEC], "sq": [int(sq[per(a, b)].sum()) for a, b in DEC], "n": [b - a + 1 for a, b in DEC]}
+                   "dias98": [None] + [float(np.median(dias[(y98 >= a) & (y98 <= b)])) for a, b in DEC98]}
 # triagem: cinco indicadores do Atmosfera contra a proporção queimada, mesmos anos (1998–2025), sem tendência, Holm
 X = {k: np.array(W["umidas"][k]["media"], float)[-28:] for k in ("chuva", "dias", "temp", "tmax", "calor")}; dx = {k: det(x) for k, x in X.items()}; y98d = det(np.log(u98)); g = np.random.default_rng(7); ib = g.integers(0, 28, (9999, 28))
 rs = {k: stats.spearmanr(x, y98d) for k, x in dx.items()}; ph = dict(zip(rs, holm([float(r[1]) for r in rs.values()])))
@@ -105,8 +93,14 @@ def parcial(k, z):  # p de k na regressão com z junto
 bst = max(rs, key=lambda k: abs(rs[k][0]))
 out["tri"] = {"melhor": bst, "ind": {k: {"rho": float(rs[k][0]), "ic": [float(z) for z in np.percentile(cor(rk(dx[k][ib]), rk(y98d[ib])), [2.5, 97.5])], "p": ph[k], "r2_fora": fora([k]), "com_melhor": None if k == bst else [parcial(k, bst), parcial(bst, k)],
               "med": [float(np.median(X[k][:10])), float(np.median(X[k][-10:]))], "p_tend": mk(X[k])["p"]} for k in X}}
-CO = np.array(W["umidas"]["calor"]["media"], float); out["periodos"]["calor"] = pm_(CO); out["periodos"]["p_calor"] = mk(CO)["p"]
-out["unidades"] = analisar_unidades(ler("umidas_unidades.json"), ler("fogo_mensal_unidades.json"), v("fogo_cobertura", 11) * 1e3, v("cobertura", 11), np.array(out["chuva"]["secos"]["seco"]))
+# ano seco: terço dos anos de 1998–2025 com mais dias sem chuva
+lim = float(np.percentile(dias, 200 / 3)); se = dias >= lim; g = np.random.default_rng(3); d = lambda z: y98[z].mean() - y98[~z].mean(); pm = np.array([d(g.permutation(se)) for _ in range(9999)])
+l = stats.linregress(dx["dias"] / 10, y98d); tq = stats.t.ppf(.975, 25); pc = lambda z: float(100 * (np.exp(z) - 1))
+out["secos"] = {"limite": lim, "seco": se.tolist(), "anos": y98[se].tolist(), "fogo": [float(np.median(u98[~se])), float(np.median(u98[se]))], "p_fogo": float(stats.mannwhitneyu(u98[se], u98[~se]).pvalue), "p_fogo_det": float(stats.mannwhitneyu(y98d[se], y98d[~se]).pvalue),
+                "periodos": [None] + [[int(se[(y98 >= a) & (y98 <= b)].sum()), b - a + 1] for a, b in DEC98], "quebra": [mk(dias[y98 <= 2013]), mk(dias[y98 >= 2014])], "rho_quebra": [list(map(float, stats.spearmanr(det(dias[k]), det(np.log(u98[k]))))) for k in (y98 <= 2013, y98 >= 2014)],
+                "metades": [int(se[:14].sum()), int(se[14:].sum())], "p_freq": float((1 + (np.abs(pm) >= abs(d(se))).sum()) / 1e4), "por10": pc(l.slope), "ic": [pc(l.slope - tq * l.stderr), pc(l.slope + tq * l.stderr)], "r2": l.rvalue ** 2}
+CO = np.array(W["umidas"]["calor"]["media"], float); out["periodos"]["calor"] = pm_(CO); out["periodos"]["p_calor"] = mk(CO)["p"]; out["anual"] = {"calor": r1(CO, 1), "mha": r1(v("fogo_cobertura", 11) / 1e3, 2)}
+out["unidades"] = analisar_unidades(ler("umidas_unidades.json"), ler("fogo_mensal_unidades.json"), v("fogo_cobertura", 11) * 1e3, v("cobertura", 11))
 U = ler("umidas_unidades.json")["unidades"]; ta = np.array(U[next(x["id"] for x in ler("fogo_mensal_unidades.json")["unidades"] if x["nome"] == "Parque do Araguaia")]["f"], float)
 out["unidades"]["ara"]["fatia"] = [float(100 * ta[w].sum() / fu[w].sum()) for w in (P0, P2)]
 Zp = W.get("plataforma"); out["confere"] = Zp and {k: float(np.corrcoef(Zp[k], W["umidas"][k]["media"])[0, 1]) for k in ("chuva", "temp", "dias")}
