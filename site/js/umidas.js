@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const nf = (v, d = 1) => v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const sinal = (v, d = 1) => (v < 0 ? "−" : "+") + nf(Math.abs(v), d);
 const p = (x) => (x < 0.001 ? "p < 0,001" : `p = ${nf(x, x < 0.01 ? 3 : 2)}`);
-const FONTE = 'font-family="Montserrat, Segoe UI, sans-serif"', COR = { fogo: "#8a1538", fogo2: "#cf7f95", calor: "#dd8038", agua: "#2a78b8", ext: "#3f8f5f" };
+const FONTE = 'font-family="Montserrat, Segoe UI, sans-serif"', COR = { fogo: "#bb1420", fogo2: "#e88b86", calor: "#e8952e", agua: "#2a78b8", ext: "#3f8f5f" };
 const passo = (d) => { const b = 10 ** Math.floor(Math.log10(d / 4)); return [1, 2, 2.5, 5, 10].map((m) => m * b).find((s) => d / s <= 5); };
 const casas = (s) => (Number.isInteger(s) ? 0 : s < 0.1 ? 2 : 1);
 const fig = (t, s, W, H, g, leg = "", c = "") => `<figure class="${c}"><figcaption>${t}<span>${s}</span>${leg}</figcaption><svg viewBox="0 0 ${W} ${H}" ${FONTE} role="img" aria-label="${t}. ${s}">${g}</svg></figure>`;
