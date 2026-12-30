@@ -7,6 +7,7 @@ Página estática sobre fogo, seca e calor nas áreas úmidas do Cerrado (campo 
 - `analise/atmosfera_umidas.py`: chuva, temperatura e dias sem chuva do MapBiomas Atmosfera em pontos dentro das áreas úmidas
 - `analise/mapa.py`: mapas (área úmida queimada por bacia e onde estão as áreas úmidas), com numpy, shapely e pillow; grava `site/data/mapa.json` e `site/umidas-local.png`
 - `analise/mensal_umidas.py`: dias sem chuva por mês nos pontos das áreas úmidas
+- `analise/antecipa.py`: testa se os dias sem chuva até maio, junho ou julho antecipam o fogo do ano
 - `analise/participacao.json`: participação das áreas úmidas no fogo do Cerrado, calculada e fora da página
 - `analise/dados/`: respostas da API em 29 e 30/12/2026
 
