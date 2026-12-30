@@ -87,7 +87,7 @@ ano, pt = pettitt(part["umi"])
 out["evol"] = {"p_ext": mk(ext)["p"], "terr": r1(terr), "idx": r1(idx), "idx_med": med(idx), "idx_mk": mk(idx), "idx93": mk(idx[8:])["p"], "part98": mk(part["umi"][13:])["p"], "part_mk": mk(part["umi"]), "sem_extremos": mk(part["umi"][sem])["p"], "degrau": ano, "p_degrau": pt,
                "antes_depois": [float(np.median(part["umi"][Y < ano])), float(np.median(part["umi"][Y >= ano]))], "p_dentro": [mk(part["umi"][Y < ano])["p"], mk(part["umi"][Y >= ano])["p"]], "decadas": [float(np.median(part["umi"][per(a, b)])) for a, b in DEC],
                "dec": {k: {"v": float(100 * (np.exp(d0[i]) - 1)), "ic": [float(100 * (np.exp(z) - 1)) for z in np.percentile(bs[:, i], [2.5, 97.5])], "log": float(d0[i])} for i, k in enumerate(("ext", "prop", "resto", "total"))}}
-# dias sem chuva (0 mm, GPM), só de 1998 em diante; calculado, fora da página
+# dias sem chuva (0 mm, GPM), só de 1998 em diante
 w98 = per(1998, 2025); dias = np.array(W["umidas"]["dias"]["media"], float); u98, y98 = umi[w98], Y[w98]; k = np.searchsorted(np.percentile(dias, [25, 50, 75]), dias, side="left")
 rd = stats.spearmanr(det(dias), det(np.log(u98)))
 out["dias"] = {"y": r1(dias, 1), "classes": [{"de": float(dias[k == q].min()), "ate": float(dias[k == q].max()), "anos": y98[k == q].tolist(), "med": float(np.median(u98[k == q]))} for q in range(4)], "mk": mk(dias), "med": [float(np.median(dias[:10])), float(np.median(dias[-10:]))], "rho": float(rd[0]), "p_rho": float(rd[1])}
